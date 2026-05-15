@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pronunciation-deployment
+  labels:
+    app: pronunciation
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: pronunciation
+  template:
+    metadata:
+      labels:
+        app: pronunciation
+    spec:
+      containers:
+      - name: pronunciation
+        image: fluentform/pronunciation:latest
+        ports:
+        - containerPort: 4002
+        resources:
+          requests:
+            memory: "1Gi"
+            cpu: "500m"
+          limits:
+            memory: "2Gi"
+            cpu: "1000m"
+        envFrom:
+        - secretRef:
+            name: fluentform-secrets
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pronunciation-service
+spec:
+  selector:
+    app: pronunciation
+  ports:
+    - protocol: TCP
+      port: 4002
+      targetPort: 4002
