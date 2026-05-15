@@ -1,0 +1,21 @@
+{
+  "name": "@fluentform/types",
+  "version": "1.0.0",
+  "private": true,
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "clean": "rm -rf dist",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fluentform/api-contracts": "workspace:*",
+    "@fluentform/event-contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@fluentform/config-typescript": "workspace:*",
+    "typescript": "^5.4.5"
+  }
+}

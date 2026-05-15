@@ -1,0 +1,12 @@
+{
+  "extends": "@fluentform/config-typescript/base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "declaration": true,
+    "noEmit": false,
+    "composite": true
+  },
+  "include": ["src"]
+}

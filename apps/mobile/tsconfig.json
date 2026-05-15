@@ -1,0 +1,4 @@
+{
+  "extends": "@fluentform/config-typescript/react-native.json",
+  "include": ["src"]
+}

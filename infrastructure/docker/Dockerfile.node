@@ -1,0 +1,30 @@
+FROM node:20-alpine AS base
+RUN corepack enable && corepack prepare pnpm@9 --activate
+
+ARG SERVICE_PATH
+
+FROM base AS deps
+WORKDIR /app
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml* ./
+COPY packages/ packages/
+COPY contracts/ contracts/
+COPY ${SERVICE_PATH}/package.json ${SERVICE_PATH}/
+RUN pnpm install --frozen-lockfile --filter=./${SERVICE_PATH}...
+
+FROM base AS builder
+WORKDIR /app
+COPY --from=deps /app .
+COPY ${SERVICE_PATH}/ ${SERVICE_PATH}/
+RUN pnpm --filter=./${SERVICE_PATH} run build
+
+FROM node:20-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+RUN addgroup --system --gid 1001 app && adduser --system --uid 1001 app
+
+COPY --from=builder --chown=app:app /app/${SERVICE_PATH}/dist ./dist
+COPY --from=builder --chown=app:app /app/${SERVICE_PATH}/package.json ./
+COPY --from=builder --chown=app:app /app/node_modules ./node_modules
+
+USER app
+CMD ["node", "dist/index.js"]

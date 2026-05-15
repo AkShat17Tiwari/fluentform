@@ -1,0 +1,148 @@
+version: "3.9"
+
+services:
+  # ─── Infrastructure ────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: fluentform
+      POSTGRES_USER: fluentform
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devpassword}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fluentform"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --maxmemory 128mb --maxmemory-policy allkeys-lru
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ─── Services ──────────────────────────────────
+  gateway:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.node
+      args:
+        SERVICE_PATH: services/gateway
+    ports:
+      - "3001:3001"
+    environment:
+      - GATEWAY_PORT=3001
+      - JWT_SECRET=${JWT_SECRET:-dev-secret}
+      - AUTH_SERVICE_URL=http://auth:4001
+      - PRONUNCIATION_SERVICE_URL=http://pronunciation:4002
+      - SPEECH_SERVICE_URL=http://speech:4003
+      - ANALYTICS_SERVICE_URL=http://analytics:4004
+    depends_on:
+      auth:
+        condition: service_started
+      pronunciation:
+        condition: service_started
+
+  auth:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.node
+      args:
+        SERVICE_PATH: services/auth
+    ports:
+      - "4001:4001"
+    environment:
+      - AUTH_PORT=4001
+      - JWT_SECRET=${JWT_SECRET:-dev-secret}
+      - DATABASE_URL=postgresql://fluentform:${POSTGRES_PASSWORD:-devpassword}@postgres:5432/fluentform
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  pronunciation:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.python
+      args:
+        SERVICE_PATH: services/pronunciation
+    ports:
+      - "4002:4002"
+    environment:
+      - PRONUNCIATION_PORT=4002
+      - DATABASE_URL=postgresql://fluentform:${POSTGRES_PASSWORD:-devpassword}@postgres:5432/fluentform
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  speech:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.node
+      args:
+        SERVICE_PATH: services/speech
+    ports:
+      - "4003:4003"
+    environment:
+      - SPEECH_PORT=4003
+      - AZURE_SPEECH_KEY=${AZURE_SPEECH_KEY:-}
+      - AZURE_SPEECH_REGION=${AZURE_SPEECH_REGION:-eastus}
+
+  analytics:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.node
+      args:
+        SERVICE_PATH: services/analytics
+    ports:
+      - "4004:4004"
+    environment:
+      - ANALYTICS_PORT=4004
+      - DATABASE_URL=postgresql://fluentform:${POSTGRES_PASSWORD:-devpassword}@postgres:5432/fluentform
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # ─── Frontend ──────────────────────────────────
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.web
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:3001
+    depends_on:
+      - gateway
+
+  # ─── Observability ─────────────────────────────
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./infrastructure/observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3006:3000"
+    volumes:
+      - ./infrastructure/observability/grafana/provisioning:/etc/grafana/provisioning
+    depends_on:
+      - prometheus
+
+volumes:
+  pg_data:

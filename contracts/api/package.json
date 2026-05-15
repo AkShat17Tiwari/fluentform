@@ -1,0 +1,20 @@
+{
+  "name": "@fluentform/api-contracts",
+  "version": "1.0.0",
+  "private": true,
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "clean": "rm -rf dist",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@fluentform/config-typescript": "workspace:*",
+    "typescript": "^5.4.5"
+  },
+  "dependencies": {
+    "zod": "^4.4.3"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "@fluentform/mobile",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "echo 'React Native setup pending — run npx react-native start'",
+    "build": "echo 'build pending'",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fluentform/api-contracts": "workspace:*",
+    "@fluentform/types": "workspace:*",
+    "@fluentform/utils": "workspace:*"
+  },
+  "devDependencies": {
+    "@fluentform/config-typescript": "workspace:*",
+    "typescript": "^5.4.5"
+  }
+}
